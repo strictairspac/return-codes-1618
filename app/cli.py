@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import logging
 import signal
 import sys
@@ -22,12 +23,51 @@ def input_file(path):
     return object_value(load(raw))
 
 
+def read_json_file(path):
+    """读取可能很大的预演请求文件（不受通用 1 MiB 请求体限制）。"""
+    if path == "-":
+        raw = sys.stdin.buffer.read()
+    else:
+        with Path(path).open("rb") as handle:
+            raw = handle.read()
+    return object_value(load(raw))
+
+
+def build_replay_payload(args):
+    base_dir = None
+    payload = {}
+    if args.request:
+        payload = read_json_file(args.request)
+        if not isinstance(payload, dict):
+            raise BusinessError("预演请求文件必须是 JSON 对象")
+        if args.request != "-":
+            base_dir = Path(args.request).resolve().parent
+    flag_map = {
+        "orders": "orders_file", "terms": "terms_file",
+        "baseline_terms": "baseline_terms_file", "candidate_terms": "candidate_terms_file",
+        "baseline_policy": "baseline_policy", "candidate_policy": "candidate_policy",
+        "merge": "merge", "batch_id": "batch_id", "mode": "mode",
+        "sample_size": "sample_size", "seed": "seed", "lanes": "lanes",
+    }
+    for attr, key in flag_map.items():
+        value = getattr(args, attr, None)
+        if value is not None:
+            payload[key] = value
+    if getattr(args, "baseline_revision", None) is not None:
+        payload["baseline_policy"] = {"revision": args.baseline_revision}
+    if getattr(args, "candidate_revision", None) is not None:
+        payload["candidate_policy"] = {"revision": args.candidate_revision}
+    if getattr(args, "no_persist", False):
+        payload["persist"] = False
+    return payload, base_dir
+
+
 def stop_server(_signum, _frame):
     raise KeyboardInterrupt
 
 
 def command_handler(args, service, actor):
-    command = args.command
+    command = {"replay-batch": "replay", "batch-replay": "replay"}.get(args.command, args.command)
     if command == "serve":
         tokens = from_environment()
         if args.seed:
@@ -51,6 +91,24 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command == "replay":
+        payload, base_dir = build_replay_payload(args)
+        result = service.replay_batch(actor, payload, key=args.key, base_dir=base_dir)
+        if args.out:
+            Path(args.out).write_text(
+                json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+                encoding="utf-8")
+        return result
+    if command == "replay-summaries":
+        return service.replay_summaries(actor, args.batch_id, args.limit)
+    if command == "replay-summary":
+        return service.replay_summary(actor, args.batch_id, active=not args.latest)
+    if command == "replay-sign":
+        body = read_json_file(args.request)
+        return service.sign_replay(actor, body)
+    if command == "replay-restore":
+        body = read_json_file(args.request)
+        return service.restore_replay(actor, body)
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)

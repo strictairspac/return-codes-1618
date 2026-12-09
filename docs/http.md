@@ -12,6 +12,11 @@
 | GET | /v1/deltas | after、ceiling、limit，游标页只含变更元数据 |
 | GET | /v1/releases | 版本、策略摘要和草稿状态 |
 | POST | /v1/preview | revision、可选 examples 数组 |
+| POST | /v1/replay | 当天退货全量前后双世界回放，返回总件数/改道件数/改道单前后去向；editor+ |
+| GET | /v1/replay/summaries | 预演汇总版本列表，可选 batch_id、limit；editor+ |
+| GET | /v1/replay/summary | batch_id，可选 latest=1 取最新草稿，否则取签发指针版本；editor+ |
+| POST | /v1/replay/sign | 激活汇总版本，可选 summary_id、expected_generation CAS；publisher |
+| POST | /v1/replay/restore | 恢复历史汇总版本，需 batch_id、summary_id；publisher |
 | POST | /v1/ingest | 一个或多个具备 id 和单调 sequence 的 events |
 | POST | /v1/stage | policy 对象 |
 | POST | /v1/publish | revision、expected_generation、可选校验字段 |

@@ -1,0 +1,10 @@
+{
+  "records": [
+    {"id": "RT-BREAK", "label": "运输破裂", "terms": ["运输破裂", "破裂", "断裂", "箱角碎", "裂角"], "route": "damage-inspection", "sealed": null},
+    {"id": "RT-OPEN", "label": "开封后不适用", "terms": ["不合适", "尺寸偏差"], "route": "open-box-review", "sealed": false},
+    {"id": "RT-SEALED", "label": "未拆封退回", "terms": ["不合适", "尺寸偏差"], "route": "sealed-restock", "sealed": true},
+    {"id": "RT-WRONG", "label": "发错型号", "terms": ["发错型号", "寄错"], "route": "outbound-audit", "sealed": null},
+    {"id": "RT-SURPLUS", "label": "重复下单", "terms": ["买多", "重复下单"], "route": "order-adjustment", "sealed": null},
+    {"id": "RT-UNSUITABLE-REVIEW", "label": "不合适直转拆封复核", "terms": ["不合适", "尺码不合适", "商品不合适"], "route": "open-box-review", "sealed": null}
+  ]
+}

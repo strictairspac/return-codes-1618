@@ -13,3 +13,7 @@
 可观察查询把命中结果挂到当时的 generation。回执只接受实际曝光的条目及同一身份，重复事件计一次。
 
 如果导入草稿或回滚后的在线成员范围与输入不一致，业务操作返回版本冲突。发布员明确发布后，业务操作才会继续。
+
+## 批次改道预演汇总
+
+`app/replay`（CLI `replay`、HTTP `/v1/replay`）把当天全部待处理退货在基线与候选词典两个世界逐单回放，汇总落 `replay_summaries`/`replay_reroutes` 版本表。同内容重跑复用同一版本与明细（`reused=true`），同 `Idempotency-Key` 读回原响应。`replay-sign` 在事务内切换 `replay_active` 指针并可用 `expected_generation` 与线上代次做 CAS；签发失败事务回滚，上一版汇总继续生效，`replay-restore` 可显式回退历史版本。汇总签发与词典 `publish` 是两道独立关卡。字段与性能见 [replay.md](replay.md)。

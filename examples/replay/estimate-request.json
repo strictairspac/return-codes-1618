@@ -1,0 +1,11 @@
+{
+  "batch_id": "example-night-merge-estimate",
+  "mode": "estimate",
+  "lanes": 24,
+  "seed": "night-shift-2026-12-09",
+  "orders_file": "day-returns.json",
+  "baseline_terms_file": "terms.json",
+  "candidate_terms_file": "terms-candidate.json",
+  "baseline_policy": "policy-baseline.json",
+  "candidate_policy": "policy-candidate.json"
+}

@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -76,7 +76,56 @@ CREATE TABLE IF NOT EXISTS responses (
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (impression, item, event)
 );
+CREATE TABLE IF NOT EXISTS replay_batches (
+    batch_id TEXT PRIMARY KEY,
+    fingerprint TEXT NOT NULL,
+    request TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    run_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS replay_summaries (
+    summary_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch_id TEXT NOT NULL REFERENCES replay_batches(batch_id),
+    version INTEGER NOT NULL,
+    content_fingerprint TEXT NOT NULL,
+    mode TEXT NOT NULL CHECK(mode IN ('full','estimate')),
+    status TEXT NOT NULL CHECK(status IN ('draft','active','signed','superseded')),
+    total INTEGER NOT NULL,
+    rerouted INTEGER NOT NULL,
+    estimated_rerouted INTEGER,
+    sampled INTEGER,
+    lanes INTEGER NOT NULL DEFAULT 24,
+    elapsed_ms INTEGER NOT NULL DEFAULT 0,
+    summary TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(batch_id, version)
+);
+CREATE TABLE IF NOT EXISTS replay_reroutes (
+    summary_id INTEGER NOT NULL REFERENCES replay_summaries(summary_id) ON DELETE CASCADE,
+    ordinal INTEGER NOT NULL,
+    order_id TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    change_type TEXT NOT NULL,
+    before_key TEXT NOT NULL,
+    after_key TEXT NOT NULL,
+    before_destination TEXT NOT NULL,
+    after_destination TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    PRIMARY KEY (summary_id, ordinal)
+);
+CREATE TABLE IF NOT EXISTS replay_active (
+    batch_id TEXT PRIMARY KEY REFERENCES replay_batches(batch_id),
+    summary_id INTEGER NOT NULL REFERENCES replay_summaries(summary_id),
+    signed_by TEXT NOT NULL,
+    release_generation INTEGER,
+    signed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE INDEX IF NOT EXISTS replay_summary_batch ON replay_summaries(batch_id, version DESC);
+CREATE INDEX IF NOT EXISTS replay_reroute_order ON replay_reroutes(summary_id, order_id);
 """

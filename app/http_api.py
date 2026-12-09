@@ -6,7 +6,7 @@ import socket
 from app.access import authenticate
 from app.errors import BusinessError, Unauthenticated
 from app.jsoncodec import dump
-from app.protocol import dispatch_get, dispatch_post, read_body, target
+from app.protocol import REPLAY_MAX_BODY, dispatch_get, dispatch_post, read_body, target
 
 LOG = logging.getLogger("catalog.http")
 
@@ -43,7 +43,10 @@ class Handler(BaseHTTPRequestHandler):
                 if self.command == "GET":
                     result = dispatch_get(self.service, actor, path, query)
                 else:
-                    result = dispatch_post(self.service, actor, path, read_body(self),
+                    big_body = path in ("/v1/replay", "/v1/replay-batch", "/v1/batch-replay")
+                    max_bytes = REPLAY_MAX_BODY if big_body else None
+                    body = read_body(self, max_bytes=max_bytes) if max_bytes else read_body(self)
+                    result = dispatch_post(self.service, actor, path, body,
                                            self.headers.get("Idempotency-Key"))
         except BusinessError as error:
             status = error.status

@@ -3,8 +3,11 @@ from urllib.parse import parse_qs, urlsplit
 from app.errors import BusinessError, Missing, PayloadTooLarge
 from app.jsoncodec import MAX_BODY, load, object_value
 
+# 批量预演请求可能内联两万件退货与词条，单独放宽请求体上限。
+REPLAY_MAX_BODY = 64 * 1024 * 1024
 
-def read_body(handler):
+
+def read_body(handler, max_bytes=MAX_BODY):
     if handler.headers.get("Transfer-Encoding"):
         raise BusinessError("Chunked request bodies are unsupported")
     if handler.headers.get_content_type() != "application/json":
@@ -13,8 +16,8 @@ def read_body(handler):
     if len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdecimal():
         raise BusinessError("Provide a valid Content-Length")
     count = int(lengths[0])
-    if not 0 < count <= MAX_BODY:
-        raise PayloadTooLarge("JSON body must contain between 1 byte and 1 MiB")
+    if not 0 < count <= max_bytes:
+        raise PayloadTooLarge(f"JSON body must contain between 1 byte and {max_bytes} bytes")
     raw = handler.rfile.read(count)
     if len(raw) != count:
         raise BusinessError("Request body was incomplete")
@@ -55,6 +58,15 @@ def dispatch_get(service, actor, path, query):
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":
         return service.measurements(actor, query_integer(query, "generation"))
+    if path == "/v1/replay/summaries":
+        return service.replay_summaries(actor, query.get("batch_id"),
+                                        query_integer(query, "limit", 100))
+    if path == "/v1/replay/summary":
+        batch_id = query.get("batch_id")
+        if not batch_id:
+            raise BusinessError("batch_id is required")
+        latest = query.get("latest", "0") in {"1", "true", "yes"}
+        return service.replay_summary(actor, batch_id, active=not latest)
     raise Missing("No such endpoint")
 
 
@@ -65,6 +77,12 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path in ("/v1/replay", "/v1/replay-batch", "/v1/batch-replay"):
+        return service.replay_batch(actor, payload, key=key)
+    if path in ("/v1/replay/sign", "/v1/replay-sign-summary"):
+        return service.sign_replay(actor, payload)
+    if path in ("/v1/replay/restore", "/v1/replay/restore-summary"):
+        return service.restore_replay(actor, payload)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

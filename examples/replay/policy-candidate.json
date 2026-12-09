@@ -1,0 +1,10 @@
+{
+  "edition": 2,
+  "channels": ["web", "phone", "counter"],
+  "rules": [
+    {"from": "裂角", "to": "破裂", "channel": "web"},
+    {"from": "码不对", "to": "不合适", "channel": "phone"},
+    {"from": "错款", "to": "发错型号", "channel": "*"}
+  ],
+  "negators": ["没有", "并非", "不是"]
+}

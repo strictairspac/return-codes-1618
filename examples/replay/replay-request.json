@@ -1,0 +1,10 @@
+{
+  "batch_id": "example-night-merge",
+  "mode": "full",
+  "lanes": 24,
+  "orders_file": "day-returns.json",
+  "baseline_terms_file": "terms.json",
+  "candidate_terms_file": "terms-candidate.json",
+  "baseline_policy": "policy-baseline.json",
+  "candidate_policy": "policy-candidate.json"
+}

@@ -6,6 +6,7 @@ from app.errors import BusinessError
 from app.jsoncodec import integer, object_value
 import platform
 from app.mutations import operate
+from app.replay.service import ReplayService
 from app.search import live_search
 
 
@@ -13,6 +14,7 @@ class CatalogService:
     def __init__(self, database):
         self.store = Store(database)
         self.store.initialize()
+        self.replay = ReplayService(self.store)
 
     def seed(self):
         with self.store.transaction(write=True) as db:
@@ -55,6 +57,21 @@ class CatalogService:
         actor.require("preview")
         with self.store.transaction() as db:
             return release_checks.preview(db, actor, payload)
+
+    def replay_batch(self, actor, payload, key=None, base_dir=None):
+        return self.replay.run(actor, payload, key=key, base_dir=base_dir)
+
+    def replay_summaries(self, actor, batch_id=None, limit=100):
+        return self.replay.list_summaries(actor, batch_id, limit)
+
+    def replay_summary(self, actor, batch_id, active=True):
+        return self.replay.get_summary(actor, batch_id, active)
+
+    def sign_replay(self, actor, payload):
+        return self.replay.sign(actor, payload)
+
+    def restore_replay(self, actor, payload):
+        return self.replay.restore(actor, payload)
 
     def deltas(self, actor, after=0, ceiling=None, limit=25):
         actor.require("preview")

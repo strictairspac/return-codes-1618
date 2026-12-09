@@ -1,0 +1,14 @@
+[
+  {"id": "D-0001", "text": "外箱裂角", "channel": "web", "sealed": null},
+  {"id": "D-0002", "text": "箱子裂角了，客户拍照", "channel": "web", "sealed": false},
+  {"id": "D-0003", "text": "裂角", "channel": "web", "sealed": true},
+  {"id": "D-0004", "text": "箱角碎", "channel": "web", "sealed": null},
+  {"id": "D-0005", "text": "商品不合适，想退货", "channel": "web", "sealed": null},
+  {"id": "D-0006", "text": "不合适", "channel": "phone", "sealed": null},
+  {"id": "D-0007", "text": "不合适", "channel": "web", "sealed": false},
+  {"id": "D-0008", "text": "尺码不合适", "channel": "counter", "sealed": null},
+  {"id": "D-0009", "text": "码不对", "channel": "phone", "sealed": true},
+  {"id": "D-0010", "text": "寄错了型号", "channel": "counter", "sealed": null},
+  {"id": "D-0011", "text": "重复下单，买多了", "channel": "web", "sealed": null},
+  {"id": "D-0012", "text": "客户描述模糊的一句话", "channel": "web", "sealed": null}
+]

@@ -33,6 +33,28 @@ python3 -m unittest
 - 发布负责人签发版本。
 - 仓库按最新路由接收包裹。
 
+## 当晚批次全量改道预演
+
+把拟签发的词典改动（如 web 渠道「裂角」并入「破裂」）放到当天全部待处理退货上
+前后双世界回放，而不是只回放一个短语。汇总给出总件数、改道件数和每张改道单的
+前后仓库去向；支持分层抽样估计（自适应保证与全量相对误差 ≤5%）、24 路并行、
+版本化汇总、签发失败回退上一版，以及同批重跑幂等不重复。
+
+```sh
+python3 -m app --actor night-lead --role publisher replay \
+  --orders examples/replay/day-returns.json \
+  --terms examples/replay/terms.json \
+  --candidate-terms examples/replay/terms-candidate.json \
+  --baseline-policy examples/replay/policy-baseline.json \
+  --candidate-policy examples/replay/policy-candidate.json \
+  --batch-id example-night --lanes 24 --out /tmp/summary.json
+# 或直接使用请求文件（相对路径按请求文件目录解析）
+python3 -m app --role publisher replay examples/replay/replay-request.json
+python3 -m app --role publisher replay examples/replay/estimate-request.json
+```
+
+完整字段、估计机制、20k/20k 性能实测与签发/恢复流程见 [docs/replay.md](docs/replay.md)。
+
 ## HTTP 服务
 
 通过环境变量传入三枚不同、长度至少 24 位的 ASCII 令牌。
@@ -62,6 +84,7 @@ app/                  Python 应用入口、命令和 HTTP 服务
   postings.py         版本化倒排词项及增量更新
   releases.py         发布代次、校验与回滚
   release_checks.py   样例预演及校验签名
+  replay/             当天退货全量改道预演：Trie 快匹配、24 路回放、抽样估计、版本汇总与签发恢复
   search.py           请求读取固定代次并分发给领域引擎
   mutations.py        在同一事务内执行领域操作和重新发布
   feedback.py        曝光与反馈登记
